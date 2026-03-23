@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CG Touren 2026</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f8fafc;
+  margin: 0;
+  padding: 0;
+  color: #0f172a;
+}
+header {
+  background: white;
+  padding: 16px;
+  border-bottom: 1px solid #ddd;
+  position: sticky;
+  top: 0;
+}
+.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+.card {
+  background: white;
+  border: 1px solid #ddd;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+h1 {
+  margin: 0;
+  font-size: 26px;
+}
+button {
+  padding: 10px 16px;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+input, select {
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+  border-radius: 6px;
+  border: 1px solid #bbb;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+th, td {
+  border: 1px solid #ddd;
+  padding: 8px;
+}
+th {
+  background: #e2e8f0;
+}
+.nav {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+}
+.nav button {
+  background: #ddd;
+  color: black;
+}
+.nav button.active {
+  background: #10b981;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>CG Touren 2026</h1>
+</header>
+
+<div class="container">
+
+  <div class="nav">
+    <button onclick="showTab('schema')" class="active" id="btn-schema">Schema</button>
+    <button onclick="showTab('resultat')" id="btn-resultat">Resultat</button>
+    <button onclick="showTab('stallning')" id="btn-stallning">Ställning</button>
+    <button onclick="showTab('priser')" id="btn-priser">Prispott</button>
+  </div>
+
+  <!-- SCHEMA -->
+  <div id="schema" class="card">
+    <h2>Tävlingsschema</h2>
+    <table>
+      <tr><th>#</th><th>Datum</th><th>Typ</th></tr>
+      <tr><td>1</td><td>2026‑05‑11</td><td>Ordinarie</td></tr>
+      <tr><td>2</td><td>2026‑05‑25</td><td>Ordinarie</td></tr>
+      <tr><td>3</td><td>2026‑06‑08</td><td>Ordinarie</td></tr>
+      <tr><td>4</td><td>2026‑06‑22</td><td>Ordinarie</td></tr>
+      <tr><td>5</td><td>2026‑07‑06</td><td>Major</td></tr>
+      <tr><td>6</td><td>2026‑07‑20</td><td>Ordinarie</td></tr>
+      <tr><td>7</td><td>2026‑08‑03</td><td>Ordinarie</td></tr>
+      <tr><td>8</td><td>2026‑08‑17</td><td>Ordinarie</td></tr>
+      <tr><td>9</td><td>2026‑09‑07</td><td>Ordinarie</td></tr>
+      <tr><td>10</td><td>2026‑09‑21</td><td>Ordinarie</td></tr>
+      <tr><td>11</td><td>2026‑10‑05</td><td>Final</td></tr>
+    </table>
+  </div>
+
+  <!-- RESULTAT -->
+  <div id="resultat" class="card" style="display:none">
+    <h2>Resultat (Placering per deltävling)</h2>
+    <p>Skriv in placeringar 1–8 nedan (två lika delar poäng automatiskt).</p>
+
+    <div id="resultInputs"></div>
+
+    <button onclick="calculatePoints()">Beräkna poäng</button>
+  </div>
+
+  <!-- STÄLLNING -->
+  <div id="stallning" class="card" style="display:none">
+    <h2>Aktuell ställning</h2>
+    <table id="standingsTable"></table>
+  </div>
+
+  <!-- PRISPOTT -->
+  <div id="priser" class="card" style="display:none">
+    <h2>Prispott</h2>
+    <p>Insats: 100 kr × 8 spelare × 11 tävlingar = <b>8 800 kr</b></p>
+    <ul>
+      <li>Tourpott (70%): 6 160 kr</li>
+      <li>Finalpott (20%): 1 760 kr</li>
+      <li>Specialpriser (10%): 880 kr</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+let players = ["Spelare 1","Spelare 2","Spelare 3","Spelare 4","Spelare 5","Spelare 6","Spelare 7","Spelare 8"];
+let events = 11;
+
+function showTab(id) {
+  document.getElementById("schema").style.display = "none";
+  document.getElementById("resultat").style.display = "none";
+  document.getElementById("stallning").style.display = "none";
+  document.getElementById("priser").style.display = "none";
+
+  document.getElementById(id).style.display = "block";
+
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  document.getElementById("btn-"+id).classList.add("active");
+}
+
+// bygg input-rutor
+let html = "";
+for(let i=1;i<=events;i++){
+  html += `<h3>Deltävling ${i}</h3>`;
+  players.forEach(p=>{
+    html += `${p}: <input id="ev${i}_${p}" placeholder="1‑8"><br>`;
+  });
+}
+document.getElementById("resultInputs").innerHTML = html;
+
+// beräkna poäng
+function calculatePoints(){
+  let totals = {};
+  players.forEach(p=>totals[p]=0);
+
+  const base = [15,12,10,8,6,5,4,3]; // 1:a → 15, etc.
+
+  for(let i=1;i<=events;i++){
+    let placementMap = {};
+
+    players.forEach(p=>{
+      let val = Number(document.getElementById(`ev${i}_${p}`).value);
+      if(val) placementMap[p]=val;
+    });
+
+    // gruppera lika placering
+    let posGroups = {};
+    for(let p in placementMap){
+      let pl = placementMap[p];
+      if(!posGroups[pl]) posGroups[pl]=[];
+      posGroups[pl].push(p);
+    }
+
+    let sortedPositions = Object.keys(posGroups).map(Number).sort((a,b)=>a-b);
+
+    sortedPositions.forEach(pl=>{
+      let tied = posGroups[pl];
+      let k = tied.length;
+      let sum=0;
+      for(let r=pl;r<pl+k;r++){
+        sum += base[r-1] || 0;
+      }
+      let avg = Math.round(sum/k);
+      tied.forEach(p=>{
+        totals[p] += avg;
+      });
+    });
+  }
+
+  // skriv resultat
+  let out = "<tr><th>#</th><th>Spelare</th><th>Poäng</th></tr>";
+  let sorted = Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+
+  sorted.forEach((r,i)=>{
+    out += `<tr><td>${i+1}</td><td>${r[0]}</td><td>${r[1]}</td></tr>`;
+  });
+
+  document.getElementById("standingsTable").innerHTML = out;
+}
+</script>
+
+</body>
+</html>
